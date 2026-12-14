@@ -1,6 +1,5 @@
 using System;
 using Photon.Voice;
-using RepoSpotify.Audio;
 
 namespace RepoSpotify.Network
 {
@@ -13,8 +12,8 @@ namespace RepoSpotify.Network
         private Action<float[]>? _callback;
         private ObjectFactory<float[], int>? _bufferFactory;
 
-        public int SamplingRate => PcmResampler.OutputSampleRate;
-        public int Channels => PcmResampler.OutputChannels;
+        public int SamplingRate => 48000;
+        public int Channels => 1;
         public string? Error => null;
 
         public void SetCallback(Action<float[]> callback, ObjectFactory<float[], int> bufferFactory)

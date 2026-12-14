@@ -12,6 +12,9 @@ namespace RepoSpotify.Audio
     /// </summary>
     public sealed class TestAudioGenerator : IDisposable
     {
+        private const int OutputSampleRate = 48000;
+        private const int OutputSamplesPerFrame = 960;
+
         private readonly string? _wavPath;
         private readonly Action<float[]> _onFrame48k;
         private readonly Action<string>? _log;
@@ -85,7 +88,7 @@ namespace RepoSpotify.Audio
 
             while (_running)
             {
-                float[] frame = new float[PcmResampler.OutputSamplesPerFrame];
+                float[] frame = new float[OutputSamplesPerFrame];
 
                 if (wavMono48k != null && wavMono48k.Length > 0)
                 {
@@ -100,7 +103,7 @@ namespace RepoSpotify.Audio
                 {
                     for (int i = 0; i < frame.Length; i++)
                     {
-                        double tSec = (double)totalSamples / PcmResampler.OutputSampleRate;
+                        double tSec = (double)totalSamples / OutputSampleRate;
                         int chordIdx = ((int)(tSec / 2.5)) % chords.Length;
                         double[] notes = chords[chordIdx];
 
@@ -112,7 +115,7 @@ namespace RepoSpotify.Audio
                         double sum = 0.0;
                         for (int n = 0; n < notes.Length; n++)
                         {
-                            phases[n] += (2.0 * Math.PI * notes[n]) / PcmResampler.OutputSampleRate;
+                            phases[n] += (2.0 * Math.PI * notes[n]) / OutputSampleRate;
                             if (phases[n] > 2.0 * Math.PI) phases[n] -= 2.0 * Math.PI;
                             sum += Math.Sin(phases[n]) * (1.0 / notes.Length);
                         }
@@ -208,11 +211,11 @@ namespace RepoSpotify.Audio
                     mono[i] = sum / channels;
                 }
 
-                if (sampleRate == PcmResampler.OutputSampleRate) return mono;
+                if (sampleRate == OutputSampleRate) return mono;
 
-                int outCount = (int)Math.Round(srcSamples * (double)PcmResampler.OutputSampleRate / sampleRate);
+                int outCount = (int)Math.Round(srcSamples * (double)OutputSampleRate / sampleRate);
                 float[] resampled = new float[outCount];
-                double ratio = (double)sampleRate / PcmResampler.OutputSampleRate;
+                double ratio = (double)sampleRate / OutputSampleRate;
                 for (int i = 0; i < outCount; i++)
                 {
                     double pos = i * ratio;

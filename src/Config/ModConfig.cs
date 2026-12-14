@@ -5,8 +5,11 @@ namespace RepoSpotify.Config
 {
     internal static class ModConfig
     {
-        public static ConfigEntry<string> TargetProcessName { get; private set; } = null!;
-        public static ConfigEntry<bool> HostLocalCartPlayback { get; private set; } = null!;
+        public static ConfigEntry<string> DeviceName { get; private set; } = null!;
+        public static ConfigEntry<int> Bitrate { get; private set; } = null!;
+        public static ConfigEntry<int> InitialSpotifyVolume { get; private set; } = null!;
+        public static ConfigEntry<bool> EnableOAuth { get; private set; } = null!;
+        public static ConfigEntry<bool> StartSidecarInMenu { get; private set; } = null!;
 
         public static ConfigEntry<float> MusicVolumeMultiplier { get; private set; } = null!;
         public static ConfigEntry<bool> PlayInTruckOrLobby { get; private set; } = null!;
@@ -19,23 +22,41 @@ namespace RepoSpotify.Config
 
         public static void Bind(ConfigFile config)
         {
-            TargetProcessName = config.Bind(
+            DeviceName = config.Bind(
                 "Spotify",
-                "TargetProcessName",
-                "Spotify",
-                "Desktop process name to capture audio from (default: Spotify for Spotify.exe).");
+                "DeviceName",
+                "R.E.P.O. Cart",
+                "Name of the Spotify Connect playback device shown in Spotify.");
 
-            HostLocalCartPlayback = config.Bind(
+            Bitrate = config.Bind(
                 "Spotify",
-                "HostLocalCartPlayback",
+                "Bitrate",
+                320,
+                new ConfigDescription("Spotify streaming bitrate in kbps.", new AcceptableValueList<int>(96, 160, 320)));
+
+            InitialSpotifyVolume = config.Bind(
+                "Spotify",
+                "InitialSpotifyVolume",
+                60,
+                new ConfigDescription("Initial Spotify Connect device volume (0-100) before changing it in Spotify.", new AcceptableValueRange<int>(0, 100)));
+
+            EnableOAuth = config.Bind(
+                "Spotify",
+                "EnableOAuth",
                 false,
-                "Play captured Spotify audio out of the cart on the host's PC too. Keep false to avoid double audio while Spotify plays normally on your PC; set true if you route Spotify to a muted/virtual output device.");
+                "Enable interactive browser OAuth fallback if local Zeroconf/mDNS discovery is blocked on your network.");
+
+            StartSidecarInMenu = config.Bind(
+                "Spotify",
+                "StartSidecarInMenu",
+                true,
+                "Keep the Spotify Connect device active in the main menu before hosting so you can cast immediately.");
 
             MusicVolumeMultiplier = config.Bind(
                 "Audio",
                 "MusicVolumeMultiplier",
                 1.0f,
-                new ConfigDescription("Volume multiplier for the cart music speaker.", new AcceptableValueRange<float>(0.0f, 2.0f)));
+                new ConfigDescription("Local loudness multiplier relative to in-game voice chat volume.", new AcceptableValueRange<float>(0.0f, 2.0f)));
 
             PlayInTruckOrLobby = config.Bind(
                 "Audio",

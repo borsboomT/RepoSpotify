@@ -1,6 +1,7 @@
 bin/
 obj/
 dist/
+native/repo_spotify_native/target/
 tests/**/bin/
 tests/**/obj/
 .vs/

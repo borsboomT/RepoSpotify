@@ -85,8 +85,7 @@ namespace RepoSpotify.Cart
             }
 
             bool isClientOnly = PhotonNetwork.InRoom && !PhotonNetwork.OfflineMode && !PhotonNetwork.IsMasterClient;
-            bool localShouldPlay = !isClientOnly && hasPosition &&
-                (Plugin.IsTestAudioActive || (Plugin.IsSpotifyStreaming && ModConfig.HostLocalCartPlayback.Value));
+            bool localShouldPlay = !isClientOnly && hasPosition && Plugin.IsHostAudioActive;
 
             LocalAudioSource.mute = !localShouldPlay;
             LocalStream.SetPlaybackActive(localShouldPlay);

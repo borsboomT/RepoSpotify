@@ -14,9 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\..\src\Audio\PcmResampler.cs" Link="Audio\PcmResampler.cs" />
-    <Compile Include="..\..\src\Audio\AudioRingBuffer.cs" Link="Audio\AudioRingBuffer.cs" />
-    <Compile Include="..\..\src\Spotify\SpotifyLoopbackCapture.cs" Link="Spotify\SpotifyLoopbackCapture.cs" />
+    <Compile Include="..\..\src\Spotify\NativeSpotifyBridge.cs" Link="Spotify\NativeSpotifyBridge.cs" />
   </ItemGroup>
 
 </Project>
