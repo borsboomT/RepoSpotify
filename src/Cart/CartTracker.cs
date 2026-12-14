@@ -15,6 +15,7 @@ namespace RepoSpotify.Cart
 
         private static readonly List<PhysGrabCart> ActiveCarts = new List<PhysGrabCart>();
         private static int _lastSyncedViewId = -1;
+        private static float _nextFallbackScanTime;
 
         public static PhysGrabCart? TargetCart { get; private set; }
 
@@ -57,6 +58,23 @@ namespace RepoSpotify.Cart
         public static void EnsureTargetCart()
         {
             PruneDestroyedCarts();
+
+            if (ActiveCarts.Count == 0 && Time.unscaledTime >= _nextFallbackScanTime)
+            {
+                _nextFallbackScanTime = Time.unscaledTime + 2.0f;
+                PhysGrabCart[] found = Object.FindObjectsOfType<PhysGrabCart>();
+                for (int i = 0; i < found.Length; i++)
+                {
+                    if (found[i] != null && !ActiveCarts.Contains(found[i]))
+                    {
+                        ActiveCarts.Add(found[i]);
+                        if (found[i].GetComponent<CartLifecycleHook>() == null)
+                        {
+                            found[i].gameObject.AddComponent<CartLifecycleHook>().Init(found[i]);
+                        }
+                    }
+                }
+            }
 
             bool isClientOnly = PhotonNetwork.InRoom && !PhotonNetwork.OfflineMode && !PhotonNetwork.IsMasterClient;
             if (isClientOnly)

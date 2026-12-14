@@ -1,6 +1,9 @@
 # Changelog
 
+## 1.0.1
+- Replaced the native Rust DLL with a 100% pure managed C# Windows WASAPI Process Loopback capture engine (`Spotify.exe`) so Thunderstore packaging has zero native binaries and works with both Spotify Free and Premium.
+- Fixed audio quality: switched the cart Photon Voice Opus encoder from `Voip` to `OpusApplicationType.Audio` + `SignalHint.Music` + `Bandwidth.Fullband` at `128 kbps`, captured native 48 kHz IEEE float from Spotify, and replaced the `OnAudioFilterRead` ring buffer with a circular `AudioClip.SetData` stream.
+- Fixed 3D proximity falloff: forced `spatialBlend = 1.0` (preventing 2D local voice source settings from overwriting cart spatialization), added a smooth custom rolloff curve reaching silence at `maxDistance`, and added fallback cart scanning.
+
 ## 1.0.0
-- Initial Thunderstore release with bundled native Spotify Connect bridge (`repo_spotify_native.dll`) — no external executables or Rust installation required.
-- Host casts from Spotify's own UI (`R.E.P.O. Cart` device); all modded players hear music from the active cart with in-game voice-chat distance falloff and zero monster aggro.
-- Added `F8` host hotkey to switch target carts and `F9` host hotkey for built-in test audio.
+- Initial release.

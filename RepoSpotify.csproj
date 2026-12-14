@@ -4,11 +4,11 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>RepoSpotify</AssemblyName>
     <Product>RepoSpotify</Product>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
-    <DefaultItemExcludes>$(DefaultItemExcludes);tests\**;scripts\**;sidecar\**;native\**;thunderstore\**;dist\**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests\**;dist\**</DefaultItemExcludes>
     <RestoreAdditionalProjectSources>
       https://api.nuget.org/v3/index.json;
       https://nuget.bepinex.dev/v3/index.json;
@@ -23,15 +23,7 @@
     <PackageReference Include="R.E.P.O.GameLibs.Steam" Version="*-*" PrivateAssets="all" />
   </ItemGroup>
 
-  <PropertyGroup>
-    <NativeDllPath>$(MSBuildProjectDirectory)\native\repo_spotify_native\target\release\repo_spotify_native.dll</NativeDllPath>
-  </PropertyGroup>
-
-  <Target Name="CopyNativeDll" AfterTargets="Build" Condition="Exists('$(NativeDllPath)')">
-    <Copy SourceFiles="$(NativeDllPath)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
-  </Target>
-
-  <Target Name="AutoDeployToRepo" AfterTargets="CopyNativeDll">
+  <Target Name="AutoDeployToRepo" AfterTargets="Build">
     <PropertyGroup>
       <_DeployPluginsDir Condition="'$(RepoPluginsDir)' != '' and Exists('$(RepoPluginsDir)')">$(RepoPluginsDir)</_DeployPluginsDir>
       <_DeployPluginsDir Condition="'$(_DeployPluginsDir)' == '' and Exists('C:\Program Files (x86)\Steam\steamapps\common\REPO\BepInEx\plugins')">C:\Program Files (x86)\Steam\steamapps\common\REPO\BepInEx\plugins</_DeployPluginsDir>
@@ -41,7 +33,6 @@
     <Message Condition="'$(_TargetPluginFolder)' != ''" Importance="high" Text="Deploying RepoSpotify to $(_TargetPluginFolder)" />
     <MakeDir Condition="'$(_TargetPluginFolder)' != ''" Directories="$(_TargetPluginFolder)" />
     <Copy Condition="'$(_TargetPluginFolder)' != ''" SourceFiles="$(TargetDir)$(TargetFileName)" DestinationFolder="$(_TargetPluginFolder)" SkipUnchangedFiles="true" />
-    <Copy Condition="'$(_TargetPluginFolder)' != '' and Exists('$(NativeDllPath)')" SourceFiles="$(NativeDllPath)" DestinationFolder="$(_TargetPluginFolder)" SkipUnchangedFiles="true" />
   </Target>
 
 </Project>

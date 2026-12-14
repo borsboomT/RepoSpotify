@@ -1,5 +1,5 @@
 using System;
-using System.IO;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using RepoSpotify.Audio;
 using RepoSpotify.Spotify;
@@ -20,41 +20,6 @@ namespace RepoSpotify.Tests
 
             Assert.Equal(960, count);
             Assert.All(output, s => Assert.Equal(0f, s));
-        }
-
-        [Fact]
-        public void ConvertStereoS16ToMono48k_StereoDownmixAveragesChannels()
-        {
-            var resampler = new PcmResampler();
-            byte[] input = new byte[PcmResampler.InputBytesPerFrame];
-            for (int i = 0; i < PcmResampler.InputSamplesPerFrame; i++)
-            {
-                int off = i * 4;
-                short l = 16384;
-                short r = -16384;
-                input[off] = (byte)(l & 0xFF);
-                input[off + 1] = (byte)((l >> 8) & 0xFF);
-                input[off + 2] = (byte)(r & 0xFF);
-                input[off + 3] = (byte)((r >> 8) & 0xFF);
-            }
-
-            float[] output = new float[PcmResampler.OutputSamplesPerFrame];
-            resampler.ConvertStereoS16ToMono48k(input, input.Length, output);
-            Assert.All(output, s => Assert.InRange(s, -0.001f, 0.001f));
-
-            resampler.Reset();
-            for (int i = 0; i < PcmResampler.InputSamplesPerFrame; i++)
-            {
-                int off = i * 4;
-                short v = 16384;
-                input[off] = (byte)(v & 0xFF);
-                input[off + 1] = (byte)((v >> 8) & 0xFF);
-                input[off + 2] = (byte)(v & 0xFF);
-                input[off + 3] = (byte)((v >> 8) & 0xFF);
-            }
-
-            resampler.ConvertStereoS16ToMono48k(input, input.Length, output);
-            Assert.All(output, s => Assert.InRange(s, 0.499f, 0.501f));
         }
 
         [Fact]
@@ -134,89 +99,34 @@ namespace RepoSpotify.Tests
 
             Assert.Equal(1000, ring.AvailableSamples);
         }
-
-        [Theory]
-        [InlineData(44100)]
-        [InlineData(48000)]
-        [InlineData(96000)]
-        public void ReadResampled_ConsumesExpectedSampleRateRatio(int unitySampleRate)
-        {
-            var ring = new AudioRingBuffer(capacitySamples: 48000, prebufferSamples: 0);
-            float[] source = new float[24000];
-            for (int i = 0; i < source.Length; i++)
-            {
-                source[i] = (float)Math.Sin(2.0 * Math.PI * 500.0 * i / 48000.0);
-            }
-            ring.Write(source, source.Length);
-
-            int outFrames = unitySampleRate / 10;
-            float[] dst = new float[outFrames * 2];
-            ring.ReadResampled(dst, 2, unitySampleRate, 1f);
-
-            int consumed = source.Length - ring.AvailableSamples;
-            Assert.InRange(consumed, 4795, 4805);
-        }
     }
 
-    public class NativeSpotifyBridgeTests
+    public class SpotifyLoopbackCaptureTests
     {
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        private static extern IntPtr LoadLibraryW(string lpLibFileName);
-
-        [DllImport("kernel32.dll", CharSet = CharSet.Ansi, SetLastError = true)]
-        private static extern IntPtr GetProcAddress(IntPtr hModule, string lpProcName);
-
-        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-        private delegate int IsStreamingFn();
-
-        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-        private delegate void StopFn();
-
         [Fact]
-        public void NormalizeOptions_SanitizesInvalidValuesAndDefaults()
+        public void NormalizeProcessName_StripsExeAndWhitespace()
         {
-            var normalized = NativeSpotifyBridge.NormalizeOptions(new SpotifyOptions
-            {
-                DeviceName = "   ",
-                Bitrate = 999,
-                InitialVolume = 150,
-                CacheDirectory = "  C:\\Temp\\Cache  ",
-                EnableOAuth = true
-            });
-
-            Assert.Equal("R.E.P.O. Cart", normalized.DeviceName);
-            Assert.Equal(160, normalized.Bitrate);
-            Assert.Equal(100, normalized.InitialVolume);
-            Assert.Equal("C:\\Temp\\Cache", normalized.CacheDirectory);
-            Assert.True(normalized.EnableOAuth);
+            Assert.Equal("Spotify", SpotifyLoopbackCapture.NormalizeProcessName("  Spotify.exe "));
+            Assert.Equal("Spotify", SpotifyLoopbackCapture.NormalizeProcessName("   "));
+            Assert.Equal("chrome", SpotifyLoopbackCapture.NormalizeProcessName("chrome.EXE"));
         }
 
         [Fact]
-        public void NativeDll_LoadsCleanlyWithExpectedExports()
+        public void FindRootProcessId_FindsCurrentProcess()
+        {
+            using var current = Process.GetCurrentProcess();
+            int foundPid = SpotifyLoopbackCapture.FindRootProcessId(current.ProcessName);
+            Assert.True(foundPid > 0, $"Expected FindRootProcessId to find '{current.ProcessName}'");
+        }
+
+        [Fact]
+        public void ProbeProcessLoopback_ActivatesAndInitializesOnLiveWindows()
         {
             Assert.True(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
 
-            string repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
-            string dllPath = Path.Combine(repoRoot, "native", "repo_spotify_native", "target", "release", "repo_spotify_native.dll");
-            Assert.True(File.Exists(dllPath), $"Expected compiled native DLL at {dllPath}");
-
-            IntPtr module = LoadLibraryW(dllPath);
-            int loadErr = Marshal.GetLastWin32Error();
-            Assert.True(module != IntPtr.Zero, $"LoadLibraryW failed for {dllPath} with Win32 error {loadErr}");
-
-            IntPtr startPtr = GetProcAddress(module, "repospotify_start");
-            IntPtr stopPtr = GetProcAddress(module, "repospotify_stop");
-            IntPtr streamingPtr = GetProcAddress(module, "repospotify_is_streaming");
-
-            Assert.NotEqual(IntPtr.Zero, startPtr);
-            Assert.NotEqual(IntPtr.Zero, stopPtr);
-            Assert.NotEqual(IntPtr.Zero, streamingPtr);
-
-            var isStreaming = Marshal.GetDelegateForFunctionPointer<IsStreamingFn>(streamingPtr);
-            var stop = Marshal.GetDelegateForFunctionPointer<StopFn>(stopPtr);
-
-            Assert.Equal(0, isStreaming());
-            stop();
+            using var current = Process.GetCurrentProcess();
+            bool ok = SpotifyLoopbackCapture.ProbeProcessLoopback(current.Id, out string error);
+            Assert.True(ok, $"WASAPI process loopback probe failed: {error}");
         }
     }
 }

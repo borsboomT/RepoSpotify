@@ -1,4 +1,3 @@
-using System;
 using System.IO;
 using BepInEx;
 using BepInEx.Logging;
@@ -17,18 +16,17 @@ namespace RepoSpotify
     public sealed class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log { get; private set; } = null!;
-        internal static bool IsHostAudioActive =>
-            (_spotify != null && _spotify.IsStreaming) ||
-            (_testAudio != null && _testAudio.IsRunning);
+        internal static bool IsSpotifyStreaming => _spotify != null && _spotify.IsStreaming;
+        internal static bool IsTestAudioActive => _testAudio != null && _testAudio.IsRunning;
 
-        private static NativeSpotifyBridge? _spotify;
+        private static SpotifyLoopbackCapture? _spotify;
         private static TestAudioGenerator? _testAudio;
         private static string _pluginDirectory = string.Empty;
 
         private Harmony? _harmony;
         private GameObject? _runtimeHostGo;
         private float _nextSyncCheckTime;
-        private float _nextSidecarCheckTime;
+        private float _nextCaptureCheckTime;
         private bool _wasClientOnly;
 
         private void Awake()
@@ -46,16 +44,15 @@ namespace RepoSpotify
             _runtimeHostGo.AddComponent<CartAudioRig>();
             _runtimeHostGo.AddComponent<CartVoiceNetwork>();
 
-            _spotify = new NativeSpotifyBridge(
-                _pluginDirectory,
-                OnHostPcmFrame,
+            _spotify = new SpotifyLoopbackCapture(
+                OnSpotifyPcmFrame,
                 msg => Log.LogInfo(msg),
                 msg => Log.LogWarning(msg),
                 msg => Log.LogError(msg));
 
             _testAudio = new TestAudioGenerator(
                 _pluginDirectory,
-                OnHostPcmFrame,
+                OnTestAudioPcmFrame,
                 msg => Log.LogInfo(msg));
 
             Application.quitting += OnApplicationQuitting;
@@ -77,13 +74,19 @@ namespace RepoSpotify
                 }
             }
 
-            if (!isClientOnly && Time.unscaledTime >= _nextSidecarCheckTime)
+            if (!isClientOnly && Time.unscaledTime >= _nextCaptureCheckTime)
             {
-                _nextSidecarCheckTime = Time.unscaledTime + 2.0f;
-                bool shouldRunSpotify = PhotonNetwork.InRoom || ModConfig.StartSidecarInMenu.Value;
-                if (shouldRunSpotify && _spotify != null && !_spotify.IsRunning)
+                _nextCaptureCheckTime = Time.unscaledTime + 2.0f;
+                if (_spotify != null)
                 {
-                    StartSpotify();
+                    if (!_spotify.IsRunning)
+                    {
+                        _spotify.Start(ModConfig.TargetProcessName.Value);
+                    }
+                    else
+                    {
+                        _spotify.SetTargetProcessName(ModConfig.TargetProcessName.Value);
+                    }
                 }
             }
 
@@ -114,23 +117,6 @@ namespace RepoSpotify
             }
         }
 
-        private static void StartSpotify()
-        {
-            if (_spotify == null) return;
-
-            string cacheDir = Path.Combine(Paths.ConfigPath, "RepoSpotifyCache");
-            var options = new SpotifyOptions
-            {
-                DeviceName = ModConfig.DeviceName.Value,
-                Bitrate = ModConfig.Bitrate.Value,
-                InitialVolume = ModConfig.InitialSpotifyVolume.Value,
-                CacheDirectory = cacheDir,
-                EnableOAuth = ModConfig.EnableOAuth.Value
-            };
-
-            _spotify.Start(options);
-        }
-
         private static void ToggleTestAudio()
         {
             if (_testAudio == null) return;
@@ -147,7 +133,16 @@ namespace RepoSpotify
             }
         }
 
-        private static void OnHostPcmFrame(float[] frame48k)
+        private static void OnSpotifyPcmFrame(float[] frame48k)
+        {
+            if (ModConfig.HostLocalCartPlayback.Value)
+            {
+                CartAudioRig.Instance?.PushLocalFrame(frame48k);
+            }
+            CartVoiceNetwork.Instance?.PushFrame(frame48k);
+        }
+
+        private static void OnTestAudioPcmFrame(float[] frame48k)
         {
             CartAudioRig.Instance?.PushLocalFrame(frame48k);
             CartVoiceNetwork.Instance?.PushFrame(frame48k);
@@ -155,13 +150,13 @@ namespace RepoSpotify
 
         private void OnApplicationQuitting()
         {
-            ShutdownSidecars();
+            ShutdownAudioSources();
         }
 
         private void OnDestroy()
         {
             Application.quitting -= OnApplicationQuitting;
-            ShutdownSidecars();
+            ShutdownAudioSources();
             CartTracker.Clear();
 
             if (_runtimeHostGo != null)
@@ -173,7 +168,7 @@ namespace RepoSpotify
             _harmony?.UnpatchSelf();
         }
 
-        private static void ShutdownSidecars()
+        private static void ShutdownAudioSources()
         {
             _testAudio?.Dispose();
             _testAudio = null;

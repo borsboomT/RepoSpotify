@@ -5,11 +5,8 @@ namespace RepoSpotify.Config
 {
     internal static class ModConfig
     {
-        public static ConfigEntry<string> DeviceName { get; private set; } = null!;
-        public static ConfigEntry<int> Bitrate { get; private set; } = null!;
-        public static ConfigEntry<int> InitialSpotifyVolume { get; private set; } = null!;
-        public static ConfigEntry<bool> EnableOAuth { get; private set; } = null!;
-        public static ConfigEntry<bool> StartSidecarInMenu { get; private set; } = null!;
+        public static ConfigEntry<string> TargetProcessName { get; private set; } = null!;
+        public static ConfigEntry<bool> HostLocalCartPlayback { get; private set; } = null!;
 
         public static ConfigEntry<float> MusicVolumeMultiplier { get; private set; } = null!;
         public static ConfigEntry<bool> PlayInTruckOrLobby { get; private set; } = null!;
@@ -22,41 +19,23 @@ namespace RepoSpotify.Config
 
         public static void Bind(ConfigFile config)
         {
-            DeviceName = config.Bind(
+            TargetProcessName = config.Bind(
                 "Spotify",
-                "DeviceName",
-                "R.E.P.O. Cart",
-                "Name of the Spotify Connect playback device shown in Spotify.");
+                "TargetProcessName",
+                "Spotify",
+                "Desktop process name to capture audio from (default: Spotify for Spotify.exe).");
 
-            Bitrate = config.Bind(
+            HostLocalCartPlayback = config.Bind(
                 "Spotify",
-                "Bitrate",
-                160,
-                new ConfigDescription("Spotify streaming bitrate in kbps.", new AcceptableValueList<int>(96, 160, 320)));
-
-            InitialSpotifyVolume = config.Bind(
-                "Spotify",
-                "InitialSpotifyVolume",
-                50,
-                new ConfigDescription("Initial Spotify Connect device volume (0-100) before changing it in Spotify.", new AcceptableValueRange<int>(0, 100)));
-
-            EnableOAuth = config.Bind(
-                "Spotify",
-                "EnableOAuth",
+                "HostLocalCartPlayback",
                 false,
-                "Enable interactive OAuth login fallback in librespot if local Zeroconf/mDNS discovery is blocked.");
-
-            StartSidecarInMenu = config.Bind(
-                "Spotify",
-                "StartSidecarInMenu",
-                true,
-                "Keep the Spotify Connect device active in the main menu before hosting so you can cast immediately.");
+                "Play captured Spotify audio out of the cart on the host's PC too. Keep false to avoid double audio while Spotify plays normally on your PC; set true if you route Spotify to a muted/virtual output device.");
 
             MusicVolumeMultiplier = config.Bind(
                 "Audio",
                 "MusicVolumeMultiplier",
                 1.0f,
-                new ConfigDescription("Local loudness multiplier relative to in-game voice chat volume.", new AcceptableValueRange<float>(0.0f, 2.0f)));
+                new ConfigDescription("Volume multiplier for the cart music speaker.", new AcceptableValueRange<float>(0.0f, 2.0f)));
 
             PlayInTruckOrLobby = config.Bind(
                 "Audio",
@@ -74,7 +53,7 @@ namespace RepoSpotify.Config
                 "Controls",
                 "TestAudioHotkey",
                 KeyCode.F9,
-                "Host hotkey to toggle built-in test audio (or test.wav) without Spotify.");
+                "Host hotkey to toggle built-in 3D test audio (or test.wav) without Spotify.");
 
             InterestGroup = config.Bind(
                 "Network",
@@ -85,8 +64,8 @@ namespace RepoSpotify.Config
             VoiceBitrate = config.Bind(
                 "Network",
                 "VoiceBitrate",
-                96000,
-                new ConfigDescription("Opus bitrate (bps) used to stream cart music to modded players over Photon Voice.", new AcceptableValueRange<int>(24000, 128000)));
+                128000,
+                new ConfigDescription("Opus bitrate (bps) used to stream fullband music to modded players over Photon Voice.", new AcceptableValueRange<int>(32000, 256000)));
         }
     }
 }

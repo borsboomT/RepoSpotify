@@ -1,3 +1,4 @@
+using System;
 using Photon.Pun;
 using Photon.Realtime;
 using Photon.Voice;
@@ -15,6 +16,9 @@ namespace RepoSpotify.Network
     public sealed class CartVoiceNetwork : MonoBehaviour
     {
         public const string CartVoiceUserData = "RepoSpotifyCart";
+
+        [ThreadStatic]
+        internal static bool IsConfiguringMusicEncoder;
 
         public static CartVoiceNetwork? Instance { get; private set; }
 
@@ -108,14 +112,14 @@ namespace RepoSpotify.Network
                 _recorder.RecordingEnabled = true;
                 _recorder.TransmitEnabled = true;
 
-                _recorderInitialized = voiceClient.AddRecorder(_recorder);
+                _recorderInitialized = InitRecorderWithMusicMode(voiceClient, _recorder);
                 Plugin.Log.LogInfo($"Initialized host Photon Voice cart Recorder (init={_recorderInitialized}, group={interestGroup}, bitrate={_recorder.Bitrate}).");
                 return;
             }
 
             if (!_recorderInitialized)
             {
-                _recorderInitialized = voiceClient.AddRecorder(_recorder);
+                _recorderInitialized = InitRecorderWithMusicMode(voiceClient, _recorder);
             }
 
             bool needsRestart = false;
@@ -134,11 +138,32 @@ namespace RepoSpotify.Network
 
             if (needsRestart && _recorderInitialized)
             {
-                _recorder.RestartRecording();
+                try
+                {
+                    IsConfiguringMusicEncoder = true;
+                    _recorder.RestartRecording();
+                }
+                finally
+                {
+                    IsConfiguringMusicEncoder = false;
+                }
             }
 
             if (!_recorder.RecordingEnabled) _recorder.RecordingEnabled = true;
             if (!_recorder.TransmitEnabled) _recorder.TransmitEnabled = true;
+        }
+
+        private static bool InitRecorderWithMusicMode(PunVoiceClient voiceClient, Recorder recorder)
+        {
+            try
+            {
+                IsConfiguringMusicEncoder = true;
+                return voiceClient.AddRecorder(recorder);
+            }
+            finally
+            {
+                IsConfiguringMusicEncoder = false;
+            }
         }
 
         private void TeardownHostRecorder()
