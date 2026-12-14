@@ -1,0 +1,11 @@
+bin/
+obj/
+dist/
+sidecar/
+native/repo_spotify_native/target/
+tests/**/bin/
+tests/**/obj/
+.vs/
+*.user
+*.suo
+*.log

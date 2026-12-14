@@ -1,0 +1,57 @@
+name: Build RepoSpotify
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry and native build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            native/repo_spotify_native/target/
+          key: ${{ runner.os }}-native-${{ hashFiles('native/repo_spotify_native/Cargo.toml', 'native/repo_spotify_native/Cargo.lock') }}
+
+      - name: Build native Spotify Connect DLL
+        working-directory: native/repo_spotify_native
+        run: cargo build --release --locked
+
+      - name: Restore & build RepoSpotify mod
+        run: |
+          dotnet restore RepoSpotify.csproj
+          dotnet build RepoSpotify.csproj -c Release --no-restore
+
+      - name: Run unit tests
+        run: |
+          dotnet restore tests/RepoSpotify.Tests/RepoSpotify.Tests.csproj
+          dotnet test tests/RepoSpotify.Tests/RepoSpotify.Tests.csproj -c Release --no-restore
+
+      - name: Package Thunderstore bundle
+        run: |
+          dotnet tool install -g tcli
+          tcli build
+
+      - name: Upload Thunderstore zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RepoSpotify-Thunderstore-Package
+          path: dist/*.zip

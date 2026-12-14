@@ -1,0 +1,37 @@
+[config]
+schemaVersion = "0.0.1"
+
+[package]
+namespace = "BleepBloop"
+name = "RepoSpotify"
+versionNumber = "1.0.0"
+description = "Cast Spotify music directly to your R.E.P.O. cart using Spotify Connect, with in-game voice-chat distance falloff and zero monster aggro."
+websiteUrl = "https://github.com/borsboomT/RepoSpotify"
+containsNsfwContent = false
+
+[package.dependencies]
+BepInEx-BepInExPack = "5.4.2100"
+
+[build]
+icon = "./icon.png"
+readme = "./README.md"
+outdir = "./dist"
+
+[[build.copy]]
+source = "./bin/Release/netstandard2.1/RepoSpotify.dll"
+target = "BepInEx/plugins/RepoSpotify/"
+
+[[build.copy]]
+source = "./native/repo_spotify_native/target/release/repo_spotify_native.dll"
+target = "BepInEx/plugins/RepoSpotify/"
+
+[[build.copy]]
+source = "./CHANGELOG.md"
+target = "./"
+
+[publish]
+repository = "https://thunderstore.io"
+communities = [ "repo" ]
+
+[publish.categories]
+repo = [ "quality-of-life", "ai-generated" ]
