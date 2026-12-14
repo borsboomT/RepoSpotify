@@ -3,8 +3,8 @@ schemaVersion = "0.0.1"
 
 [package]
 namespace = "BleepBloop"
-name = "RepoSpotify"
-versionNumber = "1.0.1"
+name = "CartSpotify"
+versionNumber = "1.0.0"
 description = "Stream Spotify desktop audio (Free or Premium) directly from your R.E.P.O. cart in fullband audio quality, with true 3D proximity falloff and zero monster aggro."
 websiteUrl = "https://github.com/borsboomT/RepoSpotify"
 containsNsfwContent = false
@@ -19,7 +19,7 @@ outdir = "./dist"
 
 [[build.copy]]
 source = "./bin/Release/netstandard2.1/RepoSpotify.dll"
-target = "BepInEx/plugins/RepoSpotify/"
+target = "BepInEx/plugins/CartSpotify/"
 
 [[build.copy]]
 source = "./CHANGELOG.md"
